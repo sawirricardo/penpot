@@ -511,13 +511,20 @@
   [cfg]
   (and (map? cfg) (some? (get cfg ::client))))
 
+(def ^:private cache-miss ::no-org-owner)
+
 (defn- get-team-org-owner-id
-  "Returns the organization owner-id for `team-id`, or nil. Cached briefly."
+  "Returns the organization owner-id for `team-id`, or nil. Cached
+  briefly, including negative results (teams with no organization) so
+  repeated unauthorized probes don't each hit nitrate."
   [cfg team-id]
-  (cache/get team-org-owner-cache team-id
-             (fn [team-id]
-               (let [team-with-org (call cfg :get-team-org {:team-id team-id})]
-                 (get-in team-with-org [:organization :owner-id])))))
+  (let [owner-id (cache/get team-org-owner-cache team-id
+                            (fn [team-id]
+                              (let [team-with-org (call cfg :get-team-org {:team-id team-id})]
+                                (or (get-in team-with-org [:organization :owner-id])
+                                    cache-miss))))]
+    (when-not (= owner-id cache-miss)
+      owner-id)))
 
 (defn org-owner-of-team?
   "True if `profile-id` is the owner of the organization that owns

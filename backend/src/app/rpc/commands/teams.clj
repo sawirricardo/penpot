@@ -63,8 +63,8 @@
 
 (defn get-read-permissions
   [cfg profile-id team-id]
-  (eperms/with-team-read-permissions cfg profile-id team-id
-                                     (get-permissions cfg profile-id team-id)))
+  (or (get-permissions cfg profile-id team-id)
+      (eperms/org-owner-team-permissions cfg profile-id team-id)))
 
 (def has-admin-permissions?
   (perms/make-admin-predicate-fn get-permissions))

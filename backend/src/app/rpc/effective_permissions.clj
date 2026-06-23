@@ -13,7 +13,8 @@
    [app.binfile.common :as bfc]
    [app.config :as cf]
    [app.db :as db]
-   [app.nitrate :as nitrate]))
+   [app.nitrate :as nitrate]
+   [app.util.cache :as cache]))
 
 (def ^:private team-viewer-permissions
   {:is-owner false
@@ -58,17 +59,6 @@
   (when (nitrate/org-owner-of-team? cfg profile-id team-id)
     team-viewer-permissions))
 
-(defn with-team-read-permissions
-  [cfg profile-id team-id permissions]
-  (or permissions
-      (org-owner-team-permissions cfg profile-id team-id)))
-
-(defn with-project-read-permissions
-  [cfg profile-id project-id permissions]
-  (or permissions
-      (when-let [team-id (team-id-for-project cfg project-id)]
-        (org-owner-team-permissions cfg profile-id team-id))))
-
 (defn- org-owner-file-permissions
   [cfg profile-id file-id]
   (when-let [team-id (team-id-for-file cfg file-id)]
@@ -81,16 +71,23 @@
        (org-owner-file-permissions cfg profile-id file-id)))
 
   ([cfg profile-id file-id share-id]
-   (or (bfc/get-file-permissions cfg profile-id file-id)
-       (org-owner-file-permissions cfg profile-id file-id)
-       (when (some? share-id)
-         (bfc/get-file-permissions cfg profile-id file-id share-id)))))
+   (or (bfc/get-file-permissions cfg profile-id file-id share-id)
+       (org-owner-file-permissions cfg profile-id file-id))))
+
+(defonce ^:private owned-org-teams-cache
+  ;; Short TTL: queried on every dashboard load (get-teams), and most
+  ;; users own no organizations, so we avoid an HTTP call to nitrate per
+  ;; load. Stale entries only delay visibility of org team changes for a
+  ;; few seconds.
+  (cache/create :expire "30s" :max-size 2048))
 
 (defn get-owned-org-team-ids
   [cfg profile-id]
   (if (contains? cf/flags :nitrate)
-    (->> (or (nitrate/call cfg :get-owned-orgs {:profile-id profile-id}) [])
-         (mapcat :teams)
-         (keep :id)
-         (into #{}))
+    (cache/get owned-org-teams-cache profile-id
+               (fn [profile-id]
+                 (->> (or (nitrate/call cfg :get-owned-orgs {:profile-id profile-id}) [])
+                      (mapcat :teams)
+                      (keep :id)
+                      (into #{}))))
     #{}))

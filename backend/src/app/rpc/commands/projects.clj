@@ -59,8 +59,9 @@
 
 (defn- get-read-permissions
   [cfg profile-id project-id]
-  (eperms/with-project-read-permissions cfg profile-id project-id
-                                        (get-permissions cfg profile-id project-id)))
+  (or (get-permissions cfg profile-id project-id)
+      (when-let [team-id (eperms/team-id-for-project cfg project-id)]
+        (eperms/org-owner-team-permissions cfg profile-id team-id))))
 
 (def has-edit-permissions?
   (perms/make-edition-predicate-fn get-permissions))
