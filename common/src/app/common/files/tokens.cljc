@@ -442,12 +442,9 @@
 (defn ensure-tokens-lib
   "Ensure file-data has a :tokens-lib and a :tokens-status keys, creating them if necessary."
   [file-data]
-  (if (and (some? (:tokens-lib file-data)) (nil? (:tokens-status file-data)))
-    ;; TODO: remove this when we deprecate old-style files without tokens-status
-    (assoc file-data :tokens-status (make-tokens-status-from-lib (:tokens-lib file-data)))
-    (-> file-data
-        (update :tokens-lib #(or % (ctob/make-tokens-lib)))
-        (update :tokens-status #(or % (ctos/make-tokens-status))))))
+  (-> file-data
+      (update :tokens-lib #(or % (ctob/make-tokens-lib)))
+      (update :tokens-status #(or % (ctos/make-tokens-status)))))
 
 (defn get-active-themes
   "Return an ordered sequence of active themes"

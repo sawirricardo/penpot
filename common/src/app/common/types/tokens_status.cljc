@@ -191,7 +191,7 @@
 
 #?(:clj
    (fres/add-handlers!
-    {:name "penpot/token-status/v1"
+    {:name "penpot/tokens-status/v1"
      :class TokensStatus
      :wfn (fn [n w o]
             (fres/write-tag! w n 1)

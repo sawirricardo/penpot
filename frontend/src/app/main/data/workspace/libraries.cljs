@@ -1485,11 +1485,11 @@
                (rx/take-until stopper-s)))))))
 
   #_{:clojure-lsp/ignore [:clojure-lsp/unused-public-var]}
-(defn sync-token-status-with-lib
+(defn sync-tokens-status-with-lib
   "Synchronize the tokens-status in the current file with the current tokens library.
    Removes from active themes and sets any that no longer exist in the library."
   []
-  (ptk/reify ::sync-token-status-with-lib
+  (ptk/reify ::sync-tokens-status-with-lib
     ptk/WatchEvent
     (watch [_ state _]
       (let [tokens-lib    (dsh/lookup-tokens-lib state)
@@ -1504,7 +1504,7 @@
   #_{:clojure-lsp/ignore [:clojure-lsp/unused-public-var]}
 (defn watch-token-changes
   "Watch the state for changes that affect the tokens library. If a change is detected,
-   launches a sync-token-status event so the tokens-status is kept in sync with the library."
+   launches a sync-tokens-status event so the tokens-status is kept in sync with the library."
   []
   (ptk/reify ::watch-token-changes
     ptk/WatchEvent
@@ -1525,7 +1525,7 @@
 
         (->> changes-s
              (rx/filter (comp ch/tokens-lib-changed? :changes))
-             (rx/map (fn [_] (sync-token-status-with-lib)))
+             (rx/map (fn [_] (sync-tokens-status-with-lib)))
              (rx/take-until stopper-s))))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
